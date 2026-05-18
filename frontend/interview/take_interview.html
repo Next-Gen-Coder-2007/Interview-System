@@ -1,0 +1,112 @@
+{% extends "dashboard/dashboard_base.html" %}
+{% block title %}Take Interview{% endblock %}
+
+{% block inner_content %}
+<style>
+
+    .interview-card {
+        max-width: 700px;
+        margin: 2rem auto;
+        border-radius: 1rem;
+        padding: 2.5rem;
+        background: #ffffff;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        border-left: 6px solid #0d6efd; /* Blue accent */
+    }
+
+    .interview-card:hover {
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    .interview-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .interview-header h2 {
+        color: #0d6efd;
+        font-weight: 700;
+        font-size: 1.8rem;
+    }
+
+    .badge-domain {
+        font-size: 0.95rem;
+        padding: 0.5rem 1rem;
+        background: #e7f1ff;
+        color: #0d6efd;
+        border-radius: 0.5rem;
+        font-weight: 500;
+    }
+
+    .interview-info p {
+        margin: 0.5rem 0;
+        font-size: 1.05rem;
+        color: #0b5ed7;
+    }
+
+    .interview-info i {
+        color: #0d6efd;
+        margin-right: 0.5rem;
+    }
+
+    .start-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.9rem 2rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+        background: linear-gradient(90deg, #0d6efd, #0b5ed7);
+        border: none;
+        color: #fff;
+        border-radius: 0.6rem;
+        box-shadow: 0 5px 15px rgba(13, 110, 253, 0.3);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .start-btn:hover {
+        transform: scale(1.05);
+        color:white;
+        box-shadow: 0 8px 20px rgba(13, 110, 253, 0.4);
+    }
+
+    .icon {
+        font-size: 1.2rem;
+    }
+
+    @media (max-width: 576px) {
+        .interview-card {
+            padding: 2rem 1.5rem;
+        }
+        .interview-header h2 {
+            font-size: 1.5rem;
+        }
+        .start-btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+
+<div class="interview-card">
+    <div class="interview-header">
+        <h2>{{ interview.title }}</h2>
+        <span class="badge-domain">Domain: {{ interview.domain }}</span>
+    </div>
+
+    <div class="interview-info">
+        <p><i class="fas fa-clock"></i><strong>Duration:</strong> {{ interview.duration }} minutes</p>
+        <p>{{ interview.description }}</p>
+    </div>
+
+    <form method="POST" class="mt-4 text-center">
+        <button type="submit" class="btn start-btn">
+            <i class="fas fa-play icon"></i> Start Interview
+        </button>
+    </form>
+</div>
+{% endblock %}

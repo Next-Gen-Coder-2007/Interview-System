@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Portal</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        /* Reset some defaults */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f8; color: #333; line-height: 1.6; }
+        .container { max-width: 900px; margin: 50px auto; padding: 30px; background-color: #ffffff; border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        h1 { text-align: center; margin-bottom: 30px; color: #2c3e50; }
+        #question-container, #feedback-container { padding: 20px; border-radius: 8px; margin-bottom: 20px; font-size: 1.1rem; }
+        #question-container { background-color: #eaf1fc; border: 1px solid #c3d3f0; }
+        #feedback-container { background-color: #e8f6ed; border: 1px solid #b8e0c1; }
+        textarea { width: 100%; height: 120px; padding: 15px; font-size: 1rem; border-radius: 8px; border: 1px solid #ccc; resize: vertical; margin-bottom: 20px; transition: border 0.2s ease; }
+        textarea:focus { outline: none; border-color: #3498db; }
+        .button-group { display: flex; justify-content: center; flex-wrap: wrap; gap: 15px; margin-bottom: 20px; }
+        button { padding: 12px 25px; font-size: 1rem; border: none; border-radius: 8px; cursor: pointer; transition: all 0.3s ease; color: #fff; }
+        button#start-listening { background-color: #3498db; }
+        button#stop-listening { background-color: #e74c3c; }
+        button#submit-answer { background-color: #2ecc71; }
+        button#next-question { background-color: #9b59b6; display: block; margin: 0 auto; }
+        button#finish-interview { background-color: #f39c12; display: block; margin: 20px auto; }
+        button:hover:not(:disabled) { opacity: 0.9; transform: translateY(-2px); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        @media (max-width: 600px) { .button-group { flex-direction: column; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Interview: {{ interview.title }}</h1>
+<div id="timer-container" style="text-align:center; margin-bottom:20px; font-size:1.2rem; font-weight:bold; color:#e74c3c;">
+    Time Remaining: <span id="timer">00:00</span>
+</div>
+
+        <div id="question-container">
+            <p id="current-question">Loading question...</p>
+        </div>
+
+        <textarea id="user-answer" placeholder="Your answer will appear here..."></textarea>
+
+        <div class="button-group">
+            <button id="start-listening">Start Listening</button>
+            <button id="stop-listening" disabled>Stop Listening</button>
+            <button id="submit-answer">Submit Answer</button>
+        </div>
+
+        <div id="feedback-container"></div>
+
+        <button id="next-question">Next Question</button>
+        <button id="finish-interview">Finish Interview</button>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            let currentQuestion = "";
+            let currentQuestionId = null;
+            let recognition;
+            const interviewId = {{ interview.id }};
+            let attemptId = null;
+
+        let totalTime = {{interview.duration }} *60; // total time in seconds (e.g., 15 minutes)
+        let timerInterval;
+
+        function startTimer(duration) {
+            let time = duration;
+            timerInterval = setInterval(function() {
+                let minutes = Math.floor(time / 60);
+                let seconds = time % 60;
+                $('#timer').text(
+                    (minutes < 10 ? "0" : "") + minutes + ":" + 
+                    (seconds < 10 ? "0" : "") + seconds
+                );
+
+                if (time <= 0) {
+                    clearInterval(timerInterval);
+                    alert("Time's up! The interview will be submitted automatically.");
+                    finishInterviewAuto();
+                }
+                time--;
+            }, 1000);
+        }
+
+            // Create attempt on page load
+            $.ajax({
+                url: '/run_attempt',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ interview_id: interviewId }),
+                success: function(res) {
+                    attemptId = res.attempt_id;
+                    getQuestion();
+                    startTimer(totalTime);
+                },
+                error: function() { alert("Error starting attempt."); }
+            });
+
+
+            function initSpeechRecognition() {
+                if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                    alert("Speech recognition is not supported. Use Chrome or Edge.");
+                    return;
+                }
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-US';
+
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript;
+                    $('#user-answer').val(transcript);
+                };
+                recognition.onerror = function(event) {
+                    console.error("Speech recognition error", event.error);
+                    $('#user-answer').val("Error: " + event.error);
+                };
+            }
+
+            function speakQuestion(question) {
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(question);
+                    window.speechSynthesis.speak(utterance);
+                }
+            }
+
+            function getQuestion() {
+                $.ajax({
+                    url: '/api/get_question',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ interview_id: interviewId, attempt_id: attemptId }),
+                    success: function(response) {
+                        if (response.success) {
+                            currentQuestion = response.question;
+                            currentQuestionId = response.question_id;
+                            $('#current-question').text(currentQuestion);
+                            $('#user-answer').val('');
+                            $('#feedback-container').html('');
+                            speakQuestion(currentQuestion);
+                        } else {
+                            alert("Error: " + response.error);
+                        }
+                    },
+                    error: function() { alert("Error fetching question."); }
+                });
+            }
+
+            $('#start-listening').click(function() {
+                if (!recognition) initSpeechRecognition();
+                recognition.start();
+                $(this).prop('disabled', true);
+                $('#stop-listening').prop('disabled', false);
+            });
+
+            $('#stop-listening').click(function() {
+                recognition.stop();
+                $('#start-listening').prop('disabled', false);
+                $(this).prop('disabled', true);
+            });
+
+            $('#submit-answer').click(function() {
+                const answer = $('#user-answer').val();
+                if (!answer) { alert("Please provide an answer."); return; }
+
+                $.ajax({
+                    url: '/api/submit_answer',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ question_id: currentQuestionId, answer: answer }),
+                    success: function(response) {
+                        if (response.success) {
+                            $('#feedback-container').html(
+                                `<p><strong>Score:</strong> ${response.score}/10</p>` +
+                                `<p><strong>Feedback:</strong> ${response.feedback}</p>`
+                            );
+                        } else {
+                            alert("Error: " + response.error);
+                        }
+                    },
+                    error: function() { alert("Error evaluating answer."); }
+                });
+            });
+
+            $('#next-question').click(getQuestion);
+
+            $('#finish-interview').click(function() {
+                $.ajax({
+                    url: '/api/finish_interview',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ attempt_id: attemptId }),
+                    success: function(response) {
+                        if (response.success) {
+                            alert("Interview Finished! Total Score: " + response.total_score);
+                            window.location.href = '/dashboard'; // redirect after finish
+                        } else {
+                            alert("Error finishing interview.");
+                        }
+                    },
+                    error: function() { alert("Error finishing interview."); }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

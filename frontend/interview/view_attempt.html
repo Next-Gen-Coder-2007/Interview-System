@@ -1,0 +1,72 @@
+{% extends "dashboard/dashboard_base.html" %}
+{% block title %}View Attempt{% endblock %}
+{% block extracss %}
+<style>
+    .section-card {
+        background: #fff;
+        border-radius: 1rem;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        border: 1px solid #e5e7eb;
+    }
+    .section-header {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #1e40af;
+        margin-bottom: 1rem;
+    }
+    .score-box {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2563eb;
+    }
+    .feedback-box {
+        background: #f9fafb;
+        border-left: 4px solid #2563eb;
+        padding: 1rem;
+        border-radius: 0.5rem;
+    }
+    .qa-box {
+        background: #f9fafb;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid #10b981;
+    }
+    .question {
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 0.5rem;
+    }
+    .answer {
+        color: #4b5563;
+        margin-bottom: 0.5rem;
+    }
+    .feedback {
+        color: #059669;
+        font-style: italic;
+    }
+</style>
+{% endblock %}
+{% block inner_content %}
+<div class="section-card">
+    <div class="section-header">Attempt Overview</div>
+    <p><strong>Interview:</strong> {{ interview.title }}</p>
+    <p><strong>Date:</strong> {{ attempt.attempted_at.strftime('%B %d, %Y %H:%M') }}</p>
+    <p class="score-box">Score: {{ "%.2f"|format(attempt.total_score) }}%</p>
+</div>
+<div class="section-card">
+    <div class="section-header">Questions & Answers</div>
+    {% for qa in questions_answers %}
+    <div class="qa-box">
+        <div class="question">{{ qa.question }}</div>
+        <div class="answer">{{ qa.answer }}</div>
+        {% if qa.feedback %}
+        <div class="feedback">{{ qa.feedback }}</div>
+        {% endif %}
+        <div class="score">Score: {{ "%.0f"|format(qa.score or 0) }}/10</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

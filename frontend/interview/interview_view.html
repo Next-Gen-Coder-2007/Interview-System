@@ -1,0 +1,199 @@
+{% extends "dashboard/dashboard_base.html" %}
+{% block title %}View Interview{% endblock %}
+
+{% block extracss %}
+<style>
+    .section-card {
+        background: #ffffff;
+        border-radius: 1rem;
+        box-shadow: 0 6px 15px rgba(0,0,0,0.05);
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border: 1px solid #cfe2ff;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .section-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 25px rgba(0,0,0,0.08);
+    }
+
+    .section-header {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: #0d6efd; /* blue theme */
+        margin-bottom: 1rem;
+        border-bottom: 2px solid #cfe2ff;
+        padding-bottom: 0.3rem;
+    }
+
+    .interviews-header h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #0b5ed7;
+    }
+
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        border-radius: 0.5rem;
+        font-weight: 500;
+        padding: 0.45rem 0.9rem;
+        transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+        background-color: #0d6efd;
+        border: none;
+        color: #fff;
+    }
+    .btn-primary:hover {
+        background-color: #0b5ed7;
+    }
+
+    .btn-outline {
+        background: #fff;
+        border: 1px solid #0d6efd;
+        color: #0d6efd;
+        border-radius: 0.4rem;
+        padding: 0.35rem 0.8rem;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+    }
+    .btn-outline:hover {
+        background: #0d6efd;
+        color: #fff;
+    }
+
+    .resume-upload {
+        border: 2px dashed #93c5fd;
+        padding: 2rem;
+        text-align: center;
+        border-radius: 0.75rem;
+        background-color: #f1f5f9;
+        transition: border-color 0.3s ease, background-color 0.3s ease;
+    }
+    .resume-upload:hover {
+        border-color: #0d6efd;
+        background-color: #e7f1ff;
+    }
+
+    .attempts-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .attempts-table th, .attempts-table td {
+        padding: 0.9rem;
+        border-bottom: 1px solid #cfe2ff;
+        text-align: left;
+    }
+    .attempts-table th {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #0d6efd;
+        text-transform: uppercase;
+        background-color: #e7f1ff;
+    }
+    .attempts-table tbody tr:hover {
+        background-color: #f1f9ff;
+    }
+
+    .reason-badge {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.25rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-right: 0.25rem;
+        margin-bottom: 0.25rem;
+        background-color: #cfe2ff;
+        color: #084298;
+    }
+
+    .reason-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+
+</style>
+{% endblock %}
+
+{% block inner_content %}
+<div class="interviews-header d-flex justify-content-between align-items-center mb-4">
+    <h1>{{ interview.title }}</h1>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('take_interview', interview_id=interview.id) }}" class="btn btn-outline">
+            <i class="fas fa-play"></i> Take Interview
+        </a>
+        <a href="{{ url_for('edit_interview', interview_id=interview.id) }}" class="btn btn-outline">
+            <i class="fas fa-edit"></i> Edit
+        </a>
+        <form method="POST" action="{{ url_for('delete_interview', interview_id=interview.id) }}" style="display:inline-block;" onsubmit="return confirm('Are you sure you want to delete this interview?');">
+            <button type="submit" class="btn btn-outline">
+                <i class="fas fa-trash"></i> Delete
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="section-card">
+    <div class="section-header">Interview Details</div>
+    <p><strong>Domain:</strong> {{ interview.domain }}</p>
+    <p><strong>Status:</strong> {{ interview.status }}</p>
+    <p><strong>Date:</strong> {{ interview.created_at.strftime('%B %d, %Y') }}</p>
+    <p><strong>Duration:</strong> {{ interview.duration }} mins</p>
+    <p><strong>Description:</strong> {{ interview.description }}</p>
+</div>
+
+<div class="section-card">
+    <div class="section-header">Resume</div>
+    {% if interview.skills %}
+        <p>Uploaded Skills:
+            {{ interview.skills }}
+        </p>
+    {% else %}
+        <p class="text-muted">No resume uploaded yet.</p>
+    {% endif %}
+    <form action="{{ url_for('upload_resume', interview_id=interview.id) }}" method="POST" enctype="multipart/form-data">
+        <div class="resume-upload">
+            <i class="fas fa-file-upload fa-2x mb-2 text-blue-500"></i>
+            <p>Click to upload or drag & drop your resume here</p>
+            <input type="file" name="resume" accept=".pdf,.doc,.docx" class="form-control mt-2" required>
+        </div>
+        <button type="submit" class="btn btn-primary mt-3">Upload Resume</button>
+    </form>
+</div>
+
+<div class="section-card">
+    <div class="section-header">Interview Attempts</div>
+    {% if attempts %}
+    <table class="attempts-table">
+        <thead>
+            <tr>
+                <th>S No.</th>
+                <th>Date</th>
+                <th>Score</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for attempt in attempts %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ attempt.attempted_at.strftime('%B %d, %Y %H:%M') }}</td>
+                <td>{{ attempt.total_score }}%</td>
+                <td>
+                    <a href="{{ url_for('view_attempt', attempt_id=attempt.id) }}" class="btn btn-outline btn-sm">
+                        <i class="fas fa-eye"></i> View
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <p class="text-muted">No attempts yet. Take your first interview!</p>
+    {% endif %}
+</div>
+{% endblock %}
